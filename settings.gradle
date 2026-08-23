@@ -1,0 +1,14 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolution {
+    eachArtifact {
+        ArtifactResolutionDetails details ->
+    }
+}
+rootProject.name = "FixAppV2"
+include ':app'
