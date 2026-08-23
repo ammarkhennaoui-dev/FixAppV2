@@ -9,21 +9,25 @@ import com.fix.fixappv2.ifl.IFLData;
 import com.fix.fixappv2.ifl.IFLProcessor;
 import com.fix.fixappv2.lbs.LBSData;
 import com.fix.fixappv2.lbs.LBSProcessor;
+import com.fix.fixappv2.uad.UADData;
+import com.fix.fixappv2.uad.UADProcessor;
 import com.fix.fixappv2.sensor.SensorData;
 import com.fix.fixappv2.sensor.SensorReader;
 
 /**
  * MainActivity
- * Flow: Sensor → IFL → LBS → Display
+ * Flow: Sensor → IFL → LBS → UAD → Display
  */
 public class MainActivity extends AppCompatActivity implements
         SensorReader.SensorDataListener,
         IFLProcessor.IFLDataListener,
-        LBSProcessor.LBSDataListener {
+        LBSProcessor.LBSDataListener,
+        UADProcessor.UADDataListener {
 
     private SensorReader sensorReader;
     private IFLProcessor iflProcessor;
     private LBSProcessor lbsProcessor;
+    private UADProcessor uadProcessor;
     private TextView sensorDataTextView;
 
     @Override
@@ -34,8 +38,11 @@ public class MainActivity extends AppCompatActivity implements
         // Initialize UI
         sensorDataTextView = findViewById(R.id.sensor_data_display);
 
+        // Initialize UAD Processor
+        uadProcessor = new UADProcessor(this);
+
         // Initialize LBS Processor
-        lbsProcessor = new LBSProcessor(this);
+        lbsProcessor = new LBSProcessor(lbsData -> uadProcessor.processLBSData(lbsData));
 
         // Initialize IFL Processor
         iflProcessor = new IFLProcessor(iflData -> lbsProcessor.processIFLData(iflData));
@@ -45,7 +52,7 @@ public class MainActivity extends AppCompatActivity implements
 
         // Check if accelerometer is available
         if (sensorReader.isAccelerometerAvailable()) {
-            sensorDataTextView.setText("FixApp V2 - PHASE 4 LBS\n\nAccelerometer available. Starting sensor...");
+            sensorDataTextView.setText("FixApp V2 - PHASE 5 UAD\n\nAccelerometer available. Starting sensor...");
             sensorReader.startListening();
         } else {
             sensorDataTextView.setText("Accelerometer not available!");
@@ -61,16 +68,20 @@ public class MainActivity extends AppCompatActivity implements
     @Override
     public void onIFLDataProcessed(IFLData data) {
         // IFL data is automatically passed to LBS
-        // No action needed here
     }
 
     @Override
     public void onLBSDataProcessed(LBSData data) {
-        // Display LBS processed data
+        // LBS data is automatically passed to UAD
+    }
+
+    @Override
+    public void onUADDataProcessed(UADData data) {
+        // Display UAD processed data
         String displayText = String.format(
-            "FixApp V2 - PHASE 4 LBS\n\n" +
-            "Sensor → IFL → LBS → UAD\n\n" +
-            "LBS Data:\n" +
+            "FixApp V2 - PHASE 5 UAD\n\n" +
+            "Sensor → IFL → LBS → UAD → DME\n\n" +
+            "UAD Data:\n" +
             "Timestamp: %d\n" +
             "X: %.4f\n" +
             "Y: %.4f\n" +
