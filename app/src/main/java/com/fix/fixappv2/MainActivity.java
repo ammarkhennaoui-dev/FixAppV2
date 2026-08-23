@@ -7,19 +7,23 @@ import android.widget.TextView;
 
 import com.fix.fixappv2.ifl.IFLData;
 import com.fix.fixappv2.ifl.IFLProcessor;
+import com.fix.fixappv2.lbs.LBSData;
+import com.fix.fixappv2.lbs.LBSProcessor;
 import com.fix.fixappv2.sensor.SensorData;
 import com.fix.fixappv2.sensor.SensorReader;
 
 /**
  * MainActivity
- * Flow: Sensor → IFL → Display
+ * Flow: Sensor → IFL → LBS → Display
  */
 public class MainActivity extends AppCompatActivity implements
         SensorReader.SensorDataListener,
-        IFLProcessor.IFLDataListener {
+        IFLProcessor.IFLDataListener,
+        LBSProcessor.LBSDataListener {
 
     private SensorReader sensorReader;
     private IFLProcessor iflProcessor;
+    private LBSProcessor lbsProcessor;
     private TextView sensorDataTextView;
 
     @Override
@@ -30,15 +34,18 @@ public class MainActivity extends AppCompatActivity implements
         // Initialize UI
         sensorDataTextView = findViewById(R.id.sensor_data_display);
 
+        // Initialize LBS Processor
+        lbsProcessor = new LBSProcessor(this);
+
         // Initialize IFL Processor
-        iflProcessor = new IFLProcessor(this);
+        iflProcessor = new IFLProcessor(iflData -> lbsProcessor.processIFLData(iflData));
 
         // Initialize Sensor Reader
         sensorReader = new SensorReader(this, this);
 
         // Check if accelerometer is available
         if (sensorReader.isAccelerometerAvailable()) {
-            sensorDataTextView.setText("FixApp V2 - PHASE 3 IFL\n\nAccelerometer available. Starting sensor...");
+            sensorDataTextView.setText("FixApp V2 - PHASE 4 LBS\n\nAccelerometer available. Starting sensor...");
             sensorReader.startListening();
         } else {
             sensorDataTextView.setText("Accelerometer not available!");
@@ -53,11 +60,17 @@ public class MainActivity extends AppCompatActivity implements
 
     @Override
     public void onIFLDataProcessed(IFLData data) {
-        // Display IFL processed data
+        // IFL data is automatically passed to LBS
+        // No action needed here
+    }
+
+    @Override
+    public void onLBSDataProcessed(LBSData data) {
+        // Display LBS processed data
         String displayText = String.format(
-            "FixApp V2 - PHASE 3 IFL\n\n" +
-            "Sensor → IFL → LBS\n\n" +
-            "IFL Data:\n" +
+            "FixApp V2 - PHASE 4 LBS\n\n" +
+            "Sensor → IFL → LBS → UAD\n\n" +
+            "LBS Data:\n" +
             "Timestamp: %d\n" +
             "X: %.4f\n" +
             "Y: %.4f\n" +
