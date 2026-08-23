@@ -5,6 +5,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import android.os.Bundle;
 import android.widget.TextView;
 
+import com.fix.fixappv2.dme.DMEData;
+import com.fix.fixappv2.dme.DMEProcessor;
 import com.fix.fixappv2.ifl.IFLData;
 import com.fix.fixappv2.ifl.IFLProcessor;
 import com.fix.fixappv2.lbs.LBSData;
@@ -16,18 +18,20 @@ import com.fix.fixappv2.sensor.SensorReader;
 
 /**
  * MainActivity
- * Flow: Sensor → IFL → LBS → UAD → Display
+ * Flow: Sensor → IFL → LBS → UAD → DME → Display
  */
 public class MainActivity extends AppCompatActivity implements
         SensorReader.SensorDataListener,
         IFLProcessor.IFLDataListener,
         LBSProcessor.LBSDataListener,
-        UADProcessor.UADDataListener {
+        UADProcessor.UADDataListener,
+        DMEProcessor.DMEDataListener {
 
     private SensorReader sensorReader;
     private IFLProcessor iflProcessor;
     private LBSProcessor lbsProcessor;
     private UADProcessor uadProcessor;
+    private DMEProcessor dmeProcessor;
     private TextView sensorDataTextView;
 
     @Override
@@ -38,8 +42,11 @@ public class MainActivity extends AppCompatActivity implements
         // Initialize UI
         sensorDataTextView = findViewById(R.id.sensor_data_display);
 
+        // Initialize DME Processor
+        dmeProcessor = new DMEProcessor(this);
+
         // Initialize UAD Processor
-        uadProcessor = new UADProcessor(this);
+        uadProcessor = new UADProcessor(uadData -> dmeProcessor.processUADData(uadData));
 
         // Initialize LBS Processor
         lbsProcessor = new LBSProcessor(lbsData -> uadProcessor.processLBSData(lbsData));
@@ -52,7 +59,7 @@ public class MainActivity extends AppCompatActivity implements
 
         // Check if accelerometer is available
         if (sensorReader.isAccelerometerAvailable()) {
-            sensorDataTextView.setText("FixApp V2 - PHASE 5 UAD\n\nAccelerometer available. Starting sensor...");
+            sensorDataTextView.setText("FixApp V2 - PHASE 6 DME\n\nAccelerometer available. Starting sensor...");
             sensorReader.startListening();
         } else {
             sensorDataTextView.setText("Accelerometer not available!");
@@ -77,21 +84,28 @@ public class MainActivity extends AppCompatActivity implements
 
     @Override
     public void onUADDataProcessed(UADData data) {
-        // Display UAD processed data
+        // UAD data is automatically passed to DME
+    }
+
+    @Override
+    public void onDMEDataProcessed(DMEData data) {
+        // Display DME processed data
         String displayText = String.format(
-            "FixApp V2 - PHASE 5 UAD\n\n" +
-            "Sensor → IFL → LBS → UAD → DME\n\n" +
-            "UAD Data:\n" +
+            "FixApp V2 - PHASE 6 DME\n\n" +
+            "Sensor → IFL → LBS → UAD → DME → DAC\n\n" +
+            "DME Data:\n" +
             "Timestamp: %d\n" +
-            "X: %.4f\n" +
-            "Y: %.4f\n" +
-            "Z: %.4f\n" +
-            "Magnitude: %.4f",
+            "Dev X: %.4f\n" +
+            "Dev Y: %.4f\n" +
+            "Dev Z: %.4f\n" +
+            "Total Dev: %.4f\n" +
+            "Confidence: %.2f%%",
             data.getTimestamp(),
-            data.getX(),
-            data.getY(),
-            data.getZ(),
-            data.getMagnitude()
+            data.getDeviationX(),
+            data.getDeviationY(),
+            data.getDeviationZ(),
+            data.getTotalDeviation(),
+            data.getConfidenceScore() * 100
         );
 
         sensorDataTextView.setText(displayText);
