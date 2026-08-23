@@ -5,16 +5,21 @@ import androidx.appcompat.app.AppCompatActivity;
 import android.os.Bundle;
 import android.widget.TextView;
 
+import com.fix.fixappv2.ifl.IFLData;
+import com.fix.fixappv2.ifl.IFLProcessor;
 import com.fix.fixappv2.sensor.SensorData;
 import com.fix.fixappv2.sensor.SensorReader;
 
 /**
  * MainActivity
- * Receives real sensor data and displays it
+ * Flow: Sensor → IFL → Display
  */
-public class MainActivity extends AppCompatActivity implements SensorReader.SensorDataListener {
+public class MainActivity extends AppCompatActivity implements
+        SensorReader.SensorDataListener,
+        IFLProcessor.IFLDataListener {
 
     private SensorReader sensorReader;
+    private IFLProcessor iflProcessor;
     private TextView sensorDataTextView;
 
     @Override
@@ -25,12 +30,15 @@ public class MainActivity extends AppCompatActivity implements SensorReader.Sens
         // Initialize UI
         sensorDataTextView = findViewById(R.id.sensor_data_display);
 
+        // Initialize IFL Processor
+        iflProcessor = new IFLProcessor(this);
+
         // Initialize Sensor Reader
         sensorReader = new SensorReader(this, this);
 
         // Check if accelerometer is available
         if (sensorReader.isAccelerometerAvailable()) {
-            sensorDataTextView.setText("Accelerometer available. Starting sensor...");
+            sensorDataTextView.setText("FixApp V2 - PHASE 3 IFL\n\nAccelerometer available. Starting sensor...");
             sensorReader.startListening();
         } else {
             sensorDataTextView.setText("Accelerometer not available!");
@@ -39,9 +47,17 @@ public class MainActivity extends AppCompatActivity implements SensorReader.Sens
 
     @Override
     public void onSensorDataReceived(SensorData data) {
-        // Update UI with sensor data
+        // Pass sensor data through IFL
+        iflProcessor.processSensorData(data);
+    }
+
+    @Override
+    public void onIFLDataProcessed(IFLData data) {
+        // Display IFL processed data
         String displayText = String.format(
-            "FixApp V2 - PHASE 2 SENSOR LAYER\n\n" +
+            "FixApp V2 - PHASE 3 IFL\n\n" +
+            "Sensor → IFL → LBS\n\n" +
+            "IFL Data:\n" +
             "Timestamp: %d\n" +
             "X: %.4f\n" +
             "Y: %.4f\n" +
